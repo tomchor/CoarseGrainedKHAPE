@@ -310,9 +310,16 @@ walltime = Walltime()
 # where the fourth-order advection starts to lose accuracy. That model spectrum is for 3D turbulence with an inertial
 # range, so a convergence test at fixed Re is the real arbiter, and the factor is a floor rather than a guarantee.
 #
-# Read the ratio over the turbulent phase (the billow's breakdown, t ≈ 60-70 here), not at t = 0: the initial w
-# perturbation carries `abs(randn())` per grid point, grid-scale noise whose gradients make ε̄ 3-8× the laminar shear's
-# dissipation until viscosity removes it within a time unit, and that sets the minimum over the whole run.
+# Measured in the production run (3D, Nz = 1024, Re = 1032), from its progress log, which prints the ratio below every
+# 20 time steps (read on 2026-12-21): 1.2 L_K/Δx is 1.08 at t = 0, between 1.5 and 2.0 from t ≈ 0.3 to t ≈ 100, and at
+# its minimum over the run, 1.07, at t ≈ 119.5, in the three-dimensional turbulence. It stays between 1.07 and 1.26 from
+# t ≈ 116 to t ≈ 168 and is back at 1.6 by t = 200. So Δx ≤ 1.12 L_K throughout: the smallest L_K is 0.89 Δx = 0.0219 h,
+# at a peak ε̄ of 4.0e-3 U³/h, against the 5.2e-3 U³/h the criterion allows on that grid.
+#
+# Read the ratio over the turbulent phase, not at t = 0. The value there is not the laminar shear's, which is 1.52 at that
+# Re: the initial w perturbation carries `abs(randn())` per grid point, grid-scale noise whose gradients make ε̄ several
+# times the laminar dissipation (4× in the production run) until viscosity removes it within a time unit. In the
+# production run the two happen to be close, 1.08 at t = 0 against the turbulent minimum of 1.07.
 # L_K goes in the output writer as a scalar time series, which is what Kaminski & Smyth's figure 8(d) plots.
 ε̄_max = Field(Reduction(maximum!, ε̄, dims=(1, 2, 3)))
 L_K = (params.ν^3 / ε̄_max)^(1/4) |> Field
